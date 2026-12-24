@@ -35,10 +35,11 @@ async function derive(pw){
 }
 /* encrypted chunks are cached (Cache Storage) so repeat visits
    re-download nothing; the password still gates decryption */
-const CACHE_NAME="altpack-"+CFG.salt.replace(/[^a-zA-Z0-9]/g,"").slice(0,16);
+const CACHE_NAME="altpack-"+CFG.salt.replace(/[^a-zA-Z0-9]/g,"").slice(0,16)+"-v261"; /* bump per Alt update: repeat visitors must not serve stale core */
 window.__ALT_CHUNK={};
 async function fetchChunkFile(name){
-  const url=new URL(name,location.href).href;
+  const bust=name.startsWith("q-000-")?"?v=261":""; /* core changed in 2.6.1 */
+  const url=new URL(name+bust,location.href).href;
   let cache=null;
   try{cache=await caches.open(CACHE_NAME);}catch(e){}
   if(cache){
@@ -49,7 +50,7 @@ async function fetchChunkFile(name){
      per-file global makes parallel pack loads race-free */
   const b64=await new Promise((res,rej)=>{
     const s=document.createElement("script");
-    s.src=name;
+    s.src=name+bust;
     s.onload=()=>{const v=window.__ALT_CHUNK[name];
       delete window.__ALT_CHUNK[name];s.remove();
       v?res(v):rej(new Error("bad chunk "+name));};
